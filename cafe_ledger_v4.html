@@ -1574,10 +1574,24 @@ const defaultDes=[
 ];
 
 // ── Firebase ──
+function validateMenuPrices(...lists){
+  const invalid=lists.flat().filter(item=>{
+    if(!item||!String(item.name||'').trim())return false;
+    const price=Number(item.price);
+    return !Number.isFinite(price)||price<=0;
+  });
+  if(!invalid.length)return true;
+  const names=invalid.map(item=>item.name).join(', ');
+  setSyncStatus('err');
+  alert(`저장할 수 없습니다. 다음 메뉴의 가격을 1원 이상으로 입력해 주세요.\n\n${names}`);
+  return false;
+}
 function sv(){
-  setSyncStatus('ing');
   clearTimeout(saveTimer);
+  if(!validateMenuPrices(menuDB,dessertDB))return false;
+  setSyncStatus('ing');
   saveTimer=setTimeout(()=>{
+    if(!validateMenuPrices(menuDB,dessertDB))return;
     const menuOptionMap=buildMenuOptionMap();
     db.ref('jangbu/menuDB').set(menuDB)
       .then(()=>db.ref('jangbu/optionDB').set(optionDB))
@@ -1588,6 +1602,7 @@ function sv(){
       .then(()=>setSyncStatus('ok'))
       .catch(()=>setSyncStatus('err'));
   },1500);
+  return true;
 }
 function stockStorageKey(name){
   const text=String(name);
@@ -2096,7 +2111,7 @@ function renderMenuDb(){
           <input type="checkbox" ${it.seasonal===true?'checked':''}
             onchange="dbcM(${i},'seasonal',this.checked)" aria-label="시즌 메뉴 표시">
         </td>
-        <td><label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#e67e22;cursor:pointer;" title="재고확인 팝업"><input type="checkbox" onchange="toggleMenuStockCheck(${i},this.checked)" ${it.stockCheck===true?'checked':''} style="width:13px;height:13px;cursor:pointer;">⚠️재고확인</label></td>
+        <td><label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#e67e22;cursor:pointer;" title="재고확인 팝업"><input type="checkbox" onchange="toggleMenuStockCheck(${i},this)" ${it.stockCheck===true?'checked':''} style="width:13px;height:13px;cursor:pointer;">⚠️재고확인</label></td>
         <td><button class="bdel" onclick="dbdM(${i})">✕</button></td>
       </tr>`;
     });
@@ -2105,10 +2120,14 @@ function renderMenuDb(){
   h+=`<div style="height:12px;"></div>`;
   document.getElementById('menuDbBody').innerHTML=h;
 }
-function toggleMenuStockCheck(i,value){
+function toggleMenuStockCheck(i,input){
   const arr=curMenuSub==='dessert'?dessertDB:menuDB;
   if(!arr[i])return;
-  arr[i].stockCheck=value===true;
+  if(!validateMenuPrices(arr)){
+    input.checked=arr[i].stockCheck===true;
+    return;
+  }
+  arr[i].stockCheck=input.checked;
   // Persist the list to preserve indexes after local additions and reordering.
   setSyncStatus('ing');
   return db.ref('jangbu/'+(curMenuSub==='dessert'?'dessertDB':'menuDB')).set(arr)
@@ -3691,7 +3710,7 @@ function dbaInCat(cat){
     if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
   },50);
 }
-function saveDB(){sv();saveSoldout();}
+function saveDB(){if(sv())saveSoldout();}
 
 // ── 부서 추가 ──
 function openAddDept(){document.getElementById('deptModal').classList.add('open');setTimeout(()=>document.getElementById('newDept').focus(),80);}
@@ -3820,7 +3839,7 @@ function lockLedgerApp(){
   setTimeout(function(){if(input)input.focus();},50);
 }
 </script>
-<div class="app-version" aria-label="장부 프로그램 버전">장부 v2026.12.10.2</div>
+<div class="app-version" aria-label="장부 프로그램 버전">장부 v2026.12.10.3</div>
 </body>
 </html>
 
