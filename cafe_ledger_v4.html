@@ -2061,11 +2061,11 @@ function renderMenuDb(){
   let h='';
   cats.forEach(cat=>{
     const items=arr.map((it,i)=>({it,i})).filter(({it})=>(it.cat||guessCat(it.name))===cat);
-    if(items.length===0)return;
     h+=`<div class="db-cat-header" ondragover="event.preventDefault()" ondrop="dropOnCat('${esc(cat)}',event)" style="display:flex;align-items:center;justify-content:space-between;">
       <span>📂 ${cat} <span style="font-size:11px;color:#aaa;">(${items.length}개)</span></span>
       <button onclick="dbaInCat('${esc(cat)}')" style="font-size:11px;padding:2px 8px;background:#F5C800;border:none;border-radius:4px;cursor:pointer;color:#2C2C2A;font-weight:500;">+ 추가</button>
     </div>`;
+    if(items.length===0)return;
     h+=`<table class="dbt" style="margin-bottom:0;"><thead><tr>
       <th style="width:20px;"></th><th>메뉴명</th><th>별칭</th>
       <th style="width:65px;">금액</th><th style="width:60px;">카테고리</th>
@@ -2264,7 +2264,7 @@ function renderOptMgmt(){
         <td><input value="${it.price}" onchange="optionDB[${i}].price=parseInt(this.value)||0" style="text-align:right;width:65px;"></td>
         <td><button class="bdel" onclick="optionDB.splice(${i},1);renderOptMgmt()">✕</button></td></tr>`;
     });
-    h+=`</tbody></table><button class="btn-ar" onclick="optionDB.push({name:'',alias:'',price:0});renderOptMgmt()">+ 옵션 추가</button>`;
+    h+=`</tbody></table><button class="btn-ar" onclick="optionDB.unshift({name:'',alias:'',price:0});renderOptMgmt()">+ 옵션 추가</button>`;
     document.getElementById('optMgmtBody').innerHTML=h;
   } else {
     // 대카테고리 > 중카테고리 구조
@@ -3676,9 +3676,10 @@ function dba(){
 }
 function dbaInCat(cat){
   const arr=curMenuSub==='dessert'?dessertDB:menuDB;
-  arr.push({name:'',alias:'',price:0,cat:cat});
+  const firstIdx=arr.findIndex(it=>(it.cat||guessCat(it.name))===cat);
+  arr.splice(firstIdx===-1?arr.length:firstIdx,0,{name:'',alias:'',price:0,cat});
   renderMenuDb();
-  // 해당 카테고리 마지막 행으로 스크롤
+  // 해당 카테고리의 시작 위치로 스크롤
   const body=document.getElementById('menuDbBody');
   if(body)setTimeout(()=>{
     const headers=[...body.querySelectorAll('.db-cat-header')];
