@@ -2069,7 +2069,7 @@ function renderMenuDb(){
     h+=`<table class="dbt" style="margin-bottom:0;"><thead><tr>
       <th style="width:20px;"></th><th>메뉴명</th><th>별칭</th>
       <th style="width:65px;">금액</th><th style="width:60px;">카테고리</th>
-      <th style="width:40px;text-align:center;">NEW</th><th style="width:100px;">재고확인</th><th style="width:24px;"></th>
+      <th style="width:40px;text-align:center;">NEW</th><th style="width:44px;text-align:center;">시즌</th><th style="width:100px;">재고확인</th><th style="width:24px;"></th>
     </tr></thead><tbody>`;
     items.forEach(({it,i})=>{
       h+=`<tr draggable="true"
@@ -2091,6 +2091,10 @@ function renderMenuDb(){
             onchange="dbcM(${i},'badge',this.checked?'NEW':'')"
             title="NEW 뱃지 표시"
             style="width:16px;height:16px;cursor:pointer;accent-color:#E24B4A;">
+        </td>
+        <td style="text-align:center;">
+          <input type="checkbox" ${it.seasonal===true?'checked':''}
+            onchange="dbcM(${i},'seasonal',this.checked)" aria-label="시즌 메뉴 표시">
         </td>
         <td><label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#e67e22;cursor:pointer;" title="재고확인 팝업"><input type="checkbox" onchange="toggleMenuStockCheck(${i},this.checked)" ${it.stockCheck===true?'checked':''} style="width:13px;height:13px;cursor:pointer;">⚠️재고확인</label></td>
         <td><button class="bdel" onclick="dbdM(${i})">✕</button></td>
@@ -3816,7 +3820,7 @@ function lockLedgerApp(){
   setTimeout(function(){if(input)input.focus();},50);
 }
 </script>
-<div class="app-version" aria-label="장부 프로그램 버전">장부 v2026.12.10.1</div>
+<div class="app-version" aria-label="장부 프로그램 버전">장부 v2026.12.10.2</div>
 </body>
 </html>
 

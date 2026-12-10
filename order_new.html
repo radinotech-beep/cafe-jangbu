@@ -58,6 +58,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:#FFFBE6;color:#2C2C2A;over
 .menu-card.soldout>:not(.sold-tag):not(.new-badge){opacity:0.4;}
 .sold-tag{position:absolute;top:9px;right:9px;background:#343434;color:#fff;font-size:13px;padding:5px 9px;border-radius:999px;font-weight:900;z-index:1;}
 .new-badge{position:absolute;top:8px;left:8px;background:#E24B4A;color:#fff;font-size:16.5px;font-weight:900;padding:4.5px 12px;border-radius:999px;letter-spacing:0;line-height:1;z-index:1;}
+.season-badge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#FFF0A3;color:#362A00;font-size:11px;font-weight:900;white-space:nowrap;}
 .menu-img-wrap{width:88px;height:70px;background:transparent;border-radius:0;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:34px;border:0;box-shadow:none;gap:2px;overflow:hidden;}
 .menu-img-wrap img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;}
 .menu-img-wrap.dual img{width:58%;height:100%;margin:0 -7px;}
@@ -801,11 +802,11 @@ function convertMenuDB(raw,des){
         // 가격 같음 → 통합 카드 (ICE 처리 시 생성)
         if(!processed.has(key+'_merged')){
           processed.add(key+'_merged');
-          result.push({name:cleanName,originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||iceEntry.m.badge||'',needTemp:true,tempFixed:null,hotPrice:m.price,icePrice:iceEntry.price,orderIndex:Math.min(sourceIndex,iceEntry.sourceIndex)});
+          result.push({name:cleanName,originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||iceEntry.m.badge||'',seasonal:m.seasonal===true||iceEntry.m.seasonal===true,needTemp:true,tempFixed:null,hotPrice:m.price,icePrice:iceEntry.price,orderIndex:Math.min(sourceIndex,iceEntry.sourceIndex)});
         }
       } else {
         // 가격 다르거나 ICE 없음 → HOT 별도 카드
-        result.push({name:cleanName+' HOT',originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||'',needTemp:false,tempFixed:'HOT',hotPrice:m.price,icePrice:null,orderIndex:sourceIndex});
+        result.push({name:cleanName+' HOT',originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||'',seasonal:m.seasonal===true,needTemp:false,tempFixed:'HOT',hotPrice:m.price,icePrice:null,orderIndex:sourceIndex});
       }
     } else if(isICE){
       if(processed.has(key+'_ICE'))return;
@@ -815,15 +816,15 @@ function convertMenuDB(raw,des){
         // 가격 같음 → HOT/ICE 통합 카드. ICE가 먼저 나와도 반드시 생성한다.
         if(!processed.has(key+'_merged')){
           processed.add(key+'_merged');
-          result.push({name:cleanName,originalName:hotEntry.m.name,cat,price:hotEntry.price,alias:hotEntry.m.alias||m.alias||'',badge:hotEntry.m.badge||m.badge||'',needTemp:true,tempFixed:null,hotPrice:hotEntry.price,icePrice:m.price,orderIndex:Math.min(sourceIndex,hotEntry.sourceIndex)});
+          result.push({name:cleanName,originalName:hotEntry.m.name,cat,price:hotEntry.price,alias:hotEntry.m.alias||m.alias||'',badge:hotEntry.m.badge||m.badge||'',seasonal:hotEntry.m.seasonal===true||m.seasonal===true,needTemp:true,tempFixed:null,hotPrice:hotEntry.price,icePrice:m.price,orderIndex:Math.min(sourceIndex,hotEntry.sourceIndex)});
         }
       } else {
         // 가격 다르거나 HOT 없음 → ICE 별도 카드
-        result.push({name:cleanName+' ICE',originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||'',needTemp:false,tempFixed:'ICE',hotPrice:null,icePrice:m.price,orderIndex:sourceIndex});
+        result.push({name:cleanName+' ICE',originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||'',seasonal:m.seasonal===true,needTemp:false,tempFixed:'ICE',hotPrice:null,icePrice:m.price,orderIndex:sourceIndex});
       }
     } else {
       const defaultTemp=/유자생강차/.test(cleanName)?'HOT':'ICE';
-      result.push({name:cleanName,originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||'',needTemp:false,tempFixed:cat==='디저트'?null:defaultTemp,hotPrice:defaultTemp==='HOT'?m.price:null,icePrice:defaultTemp==='ICE'?m.price:null,orderIndex:sourceIndex});
+      result.push({name:cleanName,originalName:name,cat,price:m.price,alias:m.alias||'',badge:m.badge||'',seasonal:m.seasonal===true,needTemp:false,tempFixed:cat==='디저트'?null:defaultTemp,hotPrice:defaultTemp==='HOT'?m.price:null,icePrice:defaultTemp==='ICE'?m.price:null,orderIndex:sourceIndex});
     }
   });
   result.forEach(item=>{
@@ -1101,6 +1102,12 @@ function makeMenuCard(item){
 
   // 태그 (HOT/ICE/MEGA)
   const tagWrap=document.createElement('div');tagWrap.style.cssText='display:flex;gap:3px;justify-content:center;margin:2px 0;flex-wrap:wrap;';
+  if(item.seasonal){
+    const badge=document.createElement('span');
+    badge.className='season-badge';
+    badge.textContent='시즌 메뉴';
+    tagWrap.appendChild(badge);
+  }
   if(mega){
     const t=document.createElement('span');
     t.style.cssText='font-size:9px;font-weight:500;padding:1px 4px;border-radius:3px;background:#F5C800;color:#111;';
@@ -1602,7 +1609,7 @@ function signInApp(){
   });
 }
 </script>
-<div class="app-version" aria-label="주문 프로그램 버전">주문 v2026.12.10.1</div>
+<div class="app-version" aria-label="주문 프로그램 버전">주문 v2026.12.10.2</div>
 </body>
 </html>
 <script>
