@@ -831,6 +831,8 @@ const ROW_EXTEND_THRESHOLD=10;
 const ROW_EXTEND_COUNT=30;
 const LEDGER_APP_PIN='2024';
 let depts=[],menuDB=[],optionDB=[],dessertDB=[];
+let deptMemos={},deptMemosState='loading';
+const savingDeptMemos=new Set();
 let curDeptIdx=null,curDeptId=null,curDBTab='menu';
 let acTarget=null,acIdx=-1,acList=[];
 let optTarget=null,saveTimer=null,deptSaveTimers={};
@@ -1753,6 +1755,14 @@ function loadFromFirebase(){
   });
 }
 function listenRealtime(){
+  db.ref('deptMemos').on('value',snap=>{
+    deptMemos=snap.val()||{};
+    deptMemosState='ready';
+    updateDeptMemoInputs();
+  },()=>{
+    deptMemosState='error';
+    updateDeptMemoInputs();
+  });
   db.ref('jangbu/depts').on('value',snap=>{
     const data=snap.val();
     if(!data){depts=[];renderSubnav();return;}
@@ -2167,13 +2177,44 @@ function dropOnCat(cat,e){
 }
 
 // ── 부서 관리 탭 ──
+function updateDeptMemoInputs(){
+  const status=document.getElementById('deptMemoStatus');
+  if(status)status.textContent=deptMemosState==='loading'?'불러오는 중':deptMemosState==='error'?'불러오지 못함':'';
+  document.querySelectorAll('#deptMgmtBody input[data-dept-memo]').forEach(input=>{
+    const id=input.dataset.deptMemo;
+    input.disabled=deptMemosState!=='ready'||!id||savingDeptMemos.has(id);
+    if(document.activeElement!==input&&!savingDeptMemos.has(id))input.value=typeof deptMemos[id]==='string'?deptMemos[id]:'';
+  });
+}
+function saveDeptMemo(input){
+  const id=input.dataset.deptMemo;
+  const previous=typeof deptMemos[id]==='string'?deptMemos[id]:'';
+  if(deptMemosState!=='ready'||savingDeptMemos.has(id)||!depts.some(d=>String(d.id)===id))return;
+  const value=input.value.trim().slice(0,100);
+  input.value=value;
+  savingDeptMemos.add(id);
+  updateDeptMemoInputs();
+  return Promise.resolve().then(()=>db.ref('deptMemos/'+id).set(value||null)).then(()=>{
+    if(value)deptMemos[id]=value;
+    else delete deptMemos[id];
+  }).catch(()=>{
+    if(previous)deptMemos[id]=previous;
+    else delete deptMemos[id];
+    input.value=previous;
+    alert('담당자 메모를 저장하지 못했습니다. 다시 시도해주세요.');
+  }).finally(()=>{
+    savingDeptMemos.delete(id);
+    updateDeptMemoInputs();
+  });
+}
 function renderDeptMgmt(){
-  let h=`<table class="dbt"><thead><tr><th>부서명</th><th style="width:130px;">시작잔액</th><th style="width:120px;">기준일</th><th style="width:130px;">비밀번호 (숫자)</th><th style="width:82px;">잔액표시</th><th style="width:56px;">잔액수정</th><th style="width:210px;">주문 설정 / 삭제</th></tr></thead><tbody>`;
+  let h=`<div id="deptMemoStatus" role="status"></div><table class="dbt" style="min-width:1020px;"><thead><tr><th style="min-width:130px;">부서명</th><th style="min-width:130px;">담당자</th><th style="width:130px;">시작잔액</th><th style="width:120px;">기준일</th><th style="width:130px;">비밀번호 (숫자)</th><th style="width:82px;">잔액표시</th><th style="width:56px;">잔액수정</th><th style="width:210px;">주문 설정 / 삭제</th></tr></thead><tbody>`;
   depts.forEach((d,i)=>{
     const unlocked=openingBalanceUnlocked.has(deptKey(i));
     const balanceOn=d.balanceVisible===true;
     h+=`<tr>
       <td><input value="${esc(d.name)}" onchange="renameDept(${i},this)"></td>
+      <td><input type="text" aria-label="담당자" maxlength="100" data-dept-memo="${esc(String(d.id||''))}" value="${esc(typeof deptMemos[d.id]==='string'?deptMemos[d.id]:'')}" disabled onchange="saveDeptMemo(this)"></td>
       <td><input value="${esc((deptOpeningBalance(d)||0).toLocaleString())}" ${unlocked?'':'disabled'} 
         oninput="this.value=this.value.replace(/[^0-9,\\-]/g,'')"
         onchange="setOpeningBalance(${i},this)"
@@ -2194,6 +2235,7 @@ function renderDeptMgmt(){
   });
   h+=`</tbody></table>`;
   document.getElementById('deptMgmtBody').innerHTML=h;
+  updateDeptMemoInputs();
 }
 function toggleDeptHidden(i){
   if(!depts[i])return;
@@ -2260,9 +2302,16 @@ function delDept(i){
   const dept={...depts[i]};
   const updates={};
   updates['jangbu/depts/'+key]=null;
+  const memoPath='deptMemos/'+dept.id;
+  const deleteMemo=deptMemosState==='ready'&&typeof deptMemos[dept.id]==='string';
+  if(deleteMemo)updates[memoPath]=null;
   updates['jangbu/deletedDeptNames/'+deptNameKey(dept.name)]={name:dept.name,id:dept.id||'',deletedAt:Date.now()};
   depts.splice(i,1);
-  db.ref().update(updates);
+  db.ref().update(updates).catch(err=>{
+    if(!deleteMemo||err.code!=='PERMISSION_DENIED')throw err;
+    delete updates[memoPath];
+    return db.ref().update(updates);
+  });
   if(curScreen==='ledger'){curDeptIdx=null;curDeptId=null;showScreen('home');}
   renderSubnav();renderHome();renderDeptMgmt();
 }
@@ -3839,7 +3888,7 @@ function lockLedgerApp(){
   setTimeout(function(){if(input)input.focus();},50);
 }
 </script>
-<div class="app-version" aria-label="장부 프로그램 버전">장부 v2026.12.10.3</div>
+<div class="app-version" aria-label="장부 프로그램 버전">장부 v2026.12.30.1</div>
 </body>
 </html>
 
