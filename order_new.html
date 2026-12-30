@@ -218,16 +218,17 @@ body{font-family:'Noto Sans KR',sans-serif;background:#FFFBE6;color:#2C2C2A;over
 .wait-back{border:0;background:rgba(0,0,0,.12);border-radius:999px;padding:12px 18px;font-size:14px;font-weight:800;color:#2B2600;font-family:inherit;cursor:pointer;}
 
 /* 장부전용 안내 팝업 */
-.ledger-alert-bg{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:550;display:flex;align-items:center;justify-content:center;padding:28px;}
+.ledger-alert-bg{position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:550;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px 30px;}
 .ledger-alert-bg.hidden{display:none;}
-.ledger-alert{width:min(560px,92vw);background:#FFFDF0;border:4px solid #111;border-radius:28px;padding:34px 34px 30px;text-align:center;box-shadow:0 22px 0 rgba(0,0,0,.25),0 34px 70px rgba(0,0,0,.35);}
-.ledger-alert-badge{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 24px;border-radius:999px;background:#111;color:#F5C800;font-size:19px;font-weight:950;margin-bottom:20px;}
-.ledger-alert-title{font-size:42px;line-height:1.12;font-weight:950;letter-spacing:0;margin-bottom:28px;word-break:keep-all;color:#111;}
-.ledger-alert-title strong{color:#C80000;}
-.ledger-alert-route{font-size:22px;line-height:1.5;color:#333;font-weight:850;margin:0 0 24px;word-break:keep-all;}
+.ledger-alert{width:min(900px,100%);display:grid;grid-template-columns:minmax(0,1fr) 208px;gap:3px 18px;background:#FFFDF0;border:3px solid #111;border-radius:18px;padding:8px 16px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.2),0 8px 20px rgba(0,0,0,.25);}
+.ledger-alert-badge{grid-column:1;justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:18px;padding:0 8px;border-radius:999px;background:#111;color:#F5C800;font-size:12px;line-height:18px;font-weight:950;}
+.ledger-alert-title{grid-column:1;min-width:0;font-size:24px;line-height:1.2;font-weight:950;letter-spacing:0;white-space:nowrap;color:#111;}
+.ledger-alert-title strong{color:#C80000;margin-right:6px;}
+.ledger-alert-title br,.ledger-alert-route br{display:none;}
+.ledger-alert-route{grid-column:1;min-width:0;font-size:16px;line-height:1.3;color:#333;font-weight:850;margin:0;word-break:keep-all;}
 .ledger-alert-route strong{display:inline;padding:0 3px 2px;border-bottom:4px solid #F5C800;color:#111;font-weight:950;}
-.ledger-alert-route .or{color:#666;font-size:19px;font-weight:900;margin:0 4px;}
-.ledger-alert-btn{width:100%;min-height:68px;border:0;border-radius:20px;background:#F5C800;color:#111;font-size:25px;font-weight:950;font-family:inherit;cursor:pointer;box-shadow:0 7px 0 #111;}
+.ledger-alert-route .or{color:#666;font-size:16px;font-weight:900;margin:0 4px;}
+.ledger-alert-btn{grid-column:2;grid-row:1 / 4;align-self:center;width:100%;min-height:52px;border:0;border-radius:12px;background:#F5C800;color:#111;font-size:20px;font-weight:950;font-family:inherit;cursor:pointer;box-shadow:0 7px 0 #111;}
 .ledger-alert-btn:active{transform:translateY(4px);box-shadow:0 3px 0 #111;}
 @media(max-width:760px){
   .intro-screen,.wait-screen{padding:12px;}
@@ -241,10 +242,10 @@ body{font-family:'Noto Sans KR',sans-serif;background:#FFFBE6;color:#2C2C2A;over
   .start-panel{width:calc(100vw - 24px);height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:0;border-radius:22px;padding:22px 16px;}
   .start-title{font-size:30px;}
   .intro-dept-grid{grid-template-columns:1fr;}
-  .ledger-alert{padding:28px 22px 24px;border-radius:24px;}
-  .ledger-alert-title{font-size:31px;}
-  .ledger-alert-route{font-size:18px;}
-  .ledger-alert-btn{font-size:21px;min-height:62px;}
+  .ledger-alert{grid-template-columns:minmax(0,1fr);gap:6px;padding:12px;}
+  .ledger-alert-title{white-space:normal;word-break:keep-all;}
+  .ledger-alert-route{font-size:16px;}
+  .ledger-alert-btn{grid-column:1;grid-row:auto;font-size:20px;min-height:52px;}
 }
 @media(orientation:landscape) and (max-height:720px){
   .intro-screen,.wait-screen{padding:8px;align-items:flex-start;}
@@ -263,9 +264,6 @@ body{font-family:'Noto Sans KR',sans-serif;background:#FFFBE6;color:#2C2C2A;over
   .intro-dept-btn{min-height:40px;border-radius:11px;padding:5px 8px;font-size:14px;box-shadow:none;}
   .start-foot{min-height:22px;font-size:12px;}
   .wait-back{padding:5px 13px;font-size:12px;}
-  .ledger-alert{width:min(620px,88vw);padding:30px 36px 28px;}
-  .ledger-alert-title{font-size:38px;}
-  .ledger-alert-route{font-size:20px;}
 }
 @media(orientation:landscape) and (max-height:760px){
   .topbar{height:52px;}
@@ -1614,7 +1612,7 @@ function signInApp(){
   });
 }
 </script>
-<div class="app-version" aria-label="주문 프로그램 버전">주문 v2026.12.30.1</div>
+<div class="app-version" aria-label="주문 프로그램 버전">주문 v2026.12.30.2</div>
 </body>
 </html>
 <script>
